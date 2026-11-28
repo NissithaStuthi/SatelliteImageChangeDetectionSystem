@@ -109,15 +109,24 @@ def pipeline(img_before,img_after):
     x1=torch.from_numpy(before.astype(np.float32)/255).permute(2,0,1).unsqueeze(0).to(device)
     x2=torch.from_numpy(after.astype(np.float32)/255).permute(2,0,1).unsqueeze(0).to(device)
     with torch.inference_mode():
-        out=model(x1,x2); probs=torch.softmax(out,dim=1).squeeze(0).cpu().numpy()
-    model_prob=np.max(probs[1:],axis=0) if probs.shape[0]>1 else np.zeros((256,256),np.float32)
+        out=model(x1,x2)
+        if out.shape[1]==1:
+            model_prob=torch.sigmoid(out).squeeze(0).squeeze(0).cpu().numpy()
+        else:
+            probs=torch.softmax(out,dim=1).squeeze(0).cpu().numpy()
+            model_prob=1.0-probs[0]
     diff=cva_difference(before,after)
     du=(diff*255).astype(np.uint8)
     _,cva=cv2.threshold(du,0,255,cv2.THRESH_BINARY+cv2.THRESH_OTSU)
     cva=clean_mask(cva)
     model_mask=clean_mask((model_prob>=.50).astype(np.uint8)*255)
-    strong=clean_mask((diff>=.38).astype(np.uint8)*255)
-    binary=clean_mask(((model_mask>0)|(strong>0)).astype(np.uint8)*255)
+    # Use neural predictions directly once calibrated; fall back to CVA only for uncalibrated weights
+    is_calibrated=float(model_prob.min())<0.20 or float(model_prob.max())>0.65
+    if is_calibrated:
+        binary=model_mask
+    else:
+        strong=clean_mask((diff>=.38).astype(np.uint8)*255)
+        binary=clean_mask(((model_mask>0)|(strong>0)).astype(np.uint8)*255)
 
     pred=np.zeros((256,256),np.uint8); n,labels,stats,_=cv2.connectedComponentsWithStats(binary,8); confs=[]
     for i in range(1,n):

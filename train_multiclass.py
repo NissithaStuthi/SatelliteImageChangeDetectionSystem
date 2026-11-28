@@ -29,7 +29,7 @@ class MultiClassDataset(Dataset):
         if os.path.exists(lbl_path):
             lbl = cv2.imread(lbl_path, cv2.IMREAD_GRAYSCALE)
             lbl = cv2.resize(lbl, (256, 256), interpolation=cv2.INTER_NEAREST)
-            lbl = lbl.astype(np.int64)
+            lbl = (lbl > 127).astype(np.int64)
         else:
             lbl = np.zeros((256, 256), dtype=np.int64)
 

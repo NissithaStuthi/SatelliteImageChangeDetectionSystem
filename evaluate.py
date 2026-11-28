@@ -44,7 +44,7 @@ def evaluate_module_11():
     
     b_path = "data/dataset_split/test/before"
     a_path = "data/dataset_split/test/after"
-    l_path = "data/dataset_split/test/label"
+    l_path = "data/dataset_split/test/masks"
 
     test_dataset = RobustLEVIRDataset(b_path, a_path, l_path)
     print(f"--> Found {len(test_dataset)} test samples in '{b_path}'")
@@ -56,9 +56,9 @@ def evaluate_module_11():
     test_loader = DataLoader(test_dataset, batch_size=1, shuffle=False)
 
     from src.model import HybridTransformerSiameseUNet
-    model = HybridTransformerSiameseUNet().to(device)
+    model = HybridTransformerSiameseUNet(in_channels=3, num_classes=1).to(device)
     if os.path.exists("best_siamese_model.pth"):
-        model.load_state_dict(torch.load("best_siamese_model.pth", map_location=device))
+        model.load_state_dict(torch.load("best_siamese_model.pth", map_location=device, weights_only=True))
         print("--> Loaded 'best_siamese_model.pth' successfully.")
 
     model.eval()
