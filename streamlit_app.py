@@ -1,3 +1,4 @@
+import io
 import os
 import cv2
 import numpy as np
@@ -33,9 +34,16 @@ def load_model():
 
     model = MultiClassSiameseUNet(in_channels=3, num_classes=1).to(device)
 
-    path = "best_siamese_model.pth"
+    path = os.path.join(os.path.dirname(os.path.abspath(__file__)), "best_siamese_model.pth")
+    if not os.path.exists(path):
+        raise FileNotFoundError(f"Model checkpoint not found at {path}.")
+    if os.path.getsize(path) < 1024 * 1024:
+        raise RuntimeError(
+            "best_siamese_model.pth appears to be a Git LFS pointer rather than the full weights file. "
+            "Ensure Git LFS files are pulled in the deployment environment."
+        )
 
-    state = torch.load(path, map_location=device)
+    state = torch.load(path, map_location=device, weights_only=True)
     model.load_state_dict(state)
 
     del state
@@ -46,7 +54,7 @@ model,device=load_model()
 
 def prepare_image(f):
     if f is None:return None
-    data=np.asarray(bytearray(f.read()),dtype=np.uint8)
+    data=np.asarray(bytearray(f.getvalue()),dtype=np.uint8)
     img=cv2.imdecode(data,cv2.IMREAD_COLOR)
     return None if img is None else cv2.cvtColor(img,cv2.COLOR_BGR2RGB)
 
@@ -226,7 +234,7 @@ else:
             with cols[i%3]:
                 data=png(r[key])
                 if data:st.download_button(f'Download {label}',data,fn,'image/png',use_container_width=True,key=f'dl_{key}')
-        f=chart(r);p='geovision_analytics_chart.png';f.savefig(p,dpi=150,bbox_inches='tight',facecolor=f.get_facecolor());plt.close(f)
-        with open(p,'rb') as q:st.download_button('Download Analytics Chart',q.read(),p,'image/png',use_container_width=True)
+        f=chart(r);buf=io.BytesIO();f.savefig(buf,format='png',dpi=150,bbox_inches='tight',facecolor=f.get_facecolor());plt.close(f)
+        st.download_button('Download Analytics Chart',buf.getvalue(),'geovision_analytics_chart.png','image/png',use_container_width=True)
 
 st.markdown('<div class="footer">GeoVision AI Platform • Satellite Image Change Detection</div>',unsafe_allow_html=True)

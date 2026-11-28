@@ -1,8 +1,7 @@
 --extra-index-url https://download.pytorch.org/whl/cpu
 
-torch==2.14.0
+torch
 opencv-python-headless
-numpy==2.5.3
-matplotlib==3.11.2
-gradio==6.28.0
+numpy
+matplotlib
 streamlit
